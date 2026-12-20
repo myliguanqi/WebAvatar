@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WebAvatar | Expression Studio</title>
+  <link rel="stylesheet" href="/css/studio.css" />
+</head>
+<body>
+  <div id="app" class="studio-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.5" stroke="#34d399" stroke-width="1.8" stroke-dasharray="14 6"/>
+            <circle cx="12" cy="12" r="3.4" fill="#34d399"/>
+          </svg>
+        </span>
+        <span class="brand-title">WebAvatar</span>
+        <span class="brand-sep">|</span>
+        <span class="brand-sub">Expression Studio</span>
+      </div>
+
+      <div class="mode-switcher" role="tablist" aria-label="View Mode">
+        <button class="mode-btn active" data-mode="portrait">Portrait</button>
+        <button class="mode-btn" data-mode="rig">Rig</button>
+        <button class="mode-btn" data-mode="wire">Wire</button>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-quality" class="action-pill active" title="Switch between Native Retina 2x HD and Balanced 1.25x Speed">
+          <span class="dot emerald"></span>
+          <span id="quality-label">HD 2×</span>
+        </button>
+        <button id="btn-eye-mode" class="action-pill" title="Toggle Photographic UV Eyeballs vs Analytical Two-Sphere Cornea Refraction Eyes">
+          <span class="dot"></span>
+          <span id="eye-mode-label">Eyes: Photo</span>
+        </button>
+        <button id="btn-splat-mode" class="action-pill active" style="white-space:nowrap" title="Toggle Cleaned 3DGS Hair Volume Overlay vs Pure 4K UV Mesh">
+          <span class="dot emerald"></span>
+          <span id="splat-mode-label">3DGS Hair</span>
+        </button>
+        <button id="btn-webcam" class="action-pill" title="Drive expressions live from webcam">
+          <span class="dot" id="webcam-dot"></span>
+          <span id="webcam-label">Webcam</span>
+        </button>
+        <button id="btn-undo" class="icon-btn" title="Undo (Cmd/Ctrl+Z)" disabled>↶</button>
+        <button id="btn-redo" class="icon-btn" title="Redo (Cmd/Ctrl+Shift+Z)" disabled>↷</button>
+        <button id="btn-export" class="primary-btn">Export</button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="workspace">
+      <!-- 3D VIEWPORT -->
+      <section class="viewport-pane" id="viewport-pane">
+        <canvas id="gl-canvas"></canvas>
+        <div id="handles-layer" class="handles-layer"></div>
+        <div id="handle-tooltip" class="handle-tooltip hidden"></div>
+
+        <!-- Loading overlay -->
+        <div id="loading-overlay" class="loading-overlay">
+          <div class="loader-card">
+            <div class="spinner"></div>
+            <div class="loader-title">Loading GNM v4 · Constrained 3DGS</div>
+            <div id="loading-status" class="loader-sub">Fetching avatar bundle (7.5 MB)...</div>
+          </div>
+        </div>
+
+        <!-- Top-left avatar badge -->
+        <div class="vp-top-left">
+          <span id="avatar-name" class="subject-badge">Clara</span>
+          <span id="webcam-preview-wrap" class="webcam-pip hidden">
+            <video id="webcam-video" autoplay playsinline muted></video>
+          </span>
+        </div>
+
+        <!-- Top-right camera controls -->
+        <div class="vp-top-right">
+          <select id="cam-preset" class="vp-select" aria-label="Camera View">
+            <option value="head">Head</option>
+            <option value="closeup">Close-up</option>
+            <option value="left34">3/4 Left</option>
+            <option value="right34">3/4 Right</option>
+            <option value="profileL">Profile L</option>
+            <option value="profileR">Profile R</option>
+            <option value="back">Back 180°</option>
+            <option value="top">Top Crown</option>
+          </select>
+          <button id="btn-cam-reset" class="vp-chip" title="Reset camera (Home)">Reset View</button>
+          <button id="btn-fullscreen" class="vp-chip" title="Toggle Fullscreen">⛶</button>
+        </div>
+
+        <!-- Bottom-left toggles -->
+        <div class="vp-bottom-left">
+          <button id="btn-handles" class="vp-chip active">Handles</button>
+          <button id="btn-mirror" class="vp-chip active">Mirror</button>
+          <button id="btn-alive" class="vp-chip active" title="Subtle natural idle blink & micro head drift">Auto-Alive</button>
+        </div>
+
+        <!-- Bottom-center hint & zoom -->
+        <div class="vp-bottom-center">
+          <span id="vp-hint" class="vp-hint">Drag a point to pose · Drag background to orbit</span>
+          <div class="zoom-bar">
+            <button id="btn-zoom-out">−</button>
+            <span id="zoom-label">100%</span>
+            <button id="btn-zoom-in">+</button>
+          </div>
+        </div>
+
+        <!-- Bottom-right telemetry -->
+        <div class="vp-bottom-right">
+          <span id="meta-model" class="telemetry-chip">GNM v4 · 3DGS</span>
+          <span class="telemetry-chip">Local · WebGL 2</span>
+          <span id="fps-badge" class="telemetry-chip fps">-- FPS</span>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>Expressions</h2>
+          <button id="btn-reset-expr" class="ghost-btn">Reset</button>
+        </div>
+
+        <!-- 4x3 Preset Grid -->
+        <div id="preset-grid" class="preset-grid"></div>
+
+        <!-- Sub-tabs -->
+        <div class="subtabs" role="tablist">
+          <button class="subtab active" data-tab="face">Face</button>
+          <button class="subtab" data-tab="gaze">Gaze</button>
+          <button class="subtab" data-tab="head">Head</button>
+        </div>
+
+        <!-- FACE TAB -->
+        <div id="tab-face" class="tab-panel active">
+          <div class="sym-row">
+            <span class="sym-label">Symmetry</span>
+            <div class="sym-switch">
+              <button class="sym-btn" data-side="L">L</button>
+              <button class="sym-btn active" data-side="Both">Both</button>
+              <button class="sym-btn" data-side="R">R</button>
+            </div>
+          </div>
+          <div id="face-sliders" class="sliders-list"></div>
+          <details class="extra-sliders">
+            <summary>More Action Units</summary>
+            <div id="extra-face-sliders" class="sliders-list"></div>
+          </details>
+        </div>
+
+        <!-- GAZE TAB -->
+        <div id="tab-gaze" class="tab-panel">
+          <div class="sliders-list">
+            <div class="slider-item">
+              <div class="slider-head"><span>Horizontal</span><span id="val-gazeX">0°</span></div>
+              <input id="sl-gazeX" type="range" min="-32" max="32" step="0.5" value="0" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>Vertical</span><span id="val-gazeY">0°</span></div>
+              <input id="sl-gazeY" type="range" min="-22" max="22" step="0.5" value="0" />
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-gaze-center" class="ghost-btn full">Center Gaze</button>
+            <label class="toggle-row">
+              <input id="chk-lookat" type="checkbox" />
+              <span>Eyes follow camera</span>
+            </label>
+          </div>
+          <p class="panel-note">Drives GNM v4 anatomical left/right eyeball joints + real-time dual-sphere cornea refraction shader.</p>
+        </div>
+
+        <!-- HEAD TAB -->
+        <div id="tab-head" class="tab-panel">
+          <div class="sliders-list">
+            <div class="slider-item">
+              <div class="slider-head"><span>Turn (Yaw)</span><span id="val-headYaw">0°</span></div>
+              <input id="sl-headYaw" type="range" min="-45" max="45" step="0.5" value="0" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>Nod (Pitch)</span><span id="val-headPitch">0°</span></div>
+              <input id="sl-headPitch" type="range" min="-28" max="28" step="0.5" value="0" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>Tilt (Roll)</span><span id="val-headRoll">0°</span></div>
+              <input id="sl-headRoll" type="range" min="-25" max="25" step="0.5" value="0" />
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-head-center" class="ghost-btn full">Center Head</button>
+          </div>
+          <p class="panel-note">Drag the bridge of the nose to turn or nod. Drag the forehead to tilt. Uses GNM v4 hierarchical neck + head LBS skinning.</p>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM TIMELINE -->
+    <footer class="timeline-bar">
+      <div class="tl-left">
+        <select id="perf-select" class="vp-select compact" aria-label="Performance Clip">
+          <option value="demo">Performance: Demo Reel</option>
+          <option value="custom">Performance: Custom</option>
+        </select>
+        <button id="btn-play" class="play-btn" title="Play / Pause (Space)">▶</button>
+        <span id="timecode" class="timecode">00.00 / 14.00</span>
+      </div>
+
+      <div class="tl-track-wrap" id="tl-track">
+        <div class="tl-ruler" id="tl-ruler"></div>
+        <div class="tl-playhead" id="tl-playhead"></div>
+        <div class="tl-keys" id="tl-keys"></div>
+      </div>
+
+      <div class="tl-right">
+        <button id="btn-set-key" class="vp-chip">Set key</button>
+        <button id="btn-clear-keys" class="ghost-btn">Clear</button>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Local backups, temporary upload/export archives, and scratch folders
+avatars_backup/
+my_new_person/
+*.zip
+*.log
+tmp/
+scratch/

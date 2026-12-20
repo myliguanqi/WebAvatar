@@ -1,0 +1,382 @@
+{
+  "name": "Clara",
+  "model": "GNM v4 \u00b7 4K MV-Hair + SH-1",
+  "numVertices": 17821,
+  "numTriangles": 35324,
+  "numGaussians": 8967,
+  "headCenter": [
+    0.00017391610890626907,
+    0.2422645390033722,
+    0.029900025576353073
+  ],
+  "jointPositions": [
+    [
+      -0.00011466450814623386,
+      -0.12187749147415161,
+      -0.03344274312257767
+    ],
+    [
+      0.00025291164638474584,
+      -0.03604041039943695,
+      -0.007505061104893684
+    ],
+    [
+      0.028497274965047836,
+      0.058959245681762695,
+      0.0671667754650116
+    ],
+    [
+      -0.029170196503400803,
+      0.0589277446269989,
+      0.06772078573703766
+    ]
+  ],
+  "jointParentIndices": [
+    -1,
+    0,
+    1,
+    1
+  ],
+  "jointNames": [
+    "neck",
+    "head",
+    "left_eye",
+    "right_eye"
+  ],
+  "leftEyeCenter": [
+    0.029056057333946228,
+    0.05690327286720276,
+    0.07331870496273041
+  ],
+  "rightEyeCenter": [
+    -0.029056057333946228,
+    0.05672931671142578,
+    0.07437387108802795
+  ],
+  "leftEyeRadius": 0.01263852883130312,
+  "rightEyeRadius": 0.012639558874070644,
+  "blendshapeNames": [
+    "blink",
+    "brow_knit",
+    "brow_lift",
+    "cheek_puff",
+    "frown",
+    "grin",
+    "jaw_left",
+    "jaw_open",
+    "jaw_right",
+    "lip_tight",
+    "mouth_round",
+    "nose_wrinkle",
+    "pucker",
+    "smile",
+    "smile_open",
+    "squint"
+  ],
+  "blendshapeScales": [
+    0.010316193103790283,
+    0.00573885440826416,
+    0.006232202053070068,
+    0.009472392499446869,
+    0.00492490828037262,
+    0.007547229528427124,
+    0.01017247699201107,
+    0.030796825885772705,
+    0.010168543085455894,
+    0.0035838037729263306,
+    0.010176889598369598,
+    0.009350478649139404,
+    0.012214593589305878,
+    0.011919975280761719,
+    0.011859126389026642,
+    0.00513768196105957
+  ],
+  "handles": [
+    {
+      "id": "head_turn",
+      "label": "Head Turn / Nod",
+      "vert": 12310,
+      "kind": "head_pose"
+    },
+    {
+      "id": "head_tilt",
+      "label": "Head Tilt",
+      "vert": 12351,
+      "kind": "head_tilt"
+    },
+    {
+      "id": "brow_l",
+      "label": "Brow Lift (L)",
+      "vert": 1312,
+      "control": "brow_lift",
+      "side": "L",
+      "axis": "y"
+    },
+    {
+      "id": "brow_r",
+      "label": "Brow Lift (R)",
+      "vert": 7441,
+      "control": "brow_lift",
+      "side": "R",
+      "axis": "y"
+    },
+    {
+      "id": "brow_knit",
+      "label": "Brow Knit",
+      "vert": 12334,
+      "control": "brow_knit",
+      "side": "Both",
+      "axis": "-y"
+    },
+    {
+      "id": "lid_l",
+      "label": "Blink / Squint (L)",
+      "vert": 1165,
+      "control": "blink",
+      "side": "L",
+      "axis": "-y"
+    },
+    {
+      "id": "lid_r",
+      "label": "Blink / Squint (R)",
+      "vert": 7293,
+      "control": "blink",
+      "side": "R",
+      "axis": "-y"
+    },
+    {
+      "id": "cheek_l",
+      "label": "Squint / Nose (L)",
+      "vert": 4012,
+      "control": "nose_wrinkle",
+      "side": "L",
+      "axis": "y"
+    },
+    {
+      "id": "cheek_r",
+      "label": "Squint / Nose (R)",
+      "vert": 10140,
+      "control": "nose_wrinkle",
+      "side": "R",
+      "axis": "y"
+    },
+    {
+      "id": "mouth_l",
+      "label": "Smile (L)",
+      "vert": 4551,
+      "control": "smile",
+      "side": "L",
+      "axis": "xy"
+    },
+    {
+      "id": "mouth_r",
+      "label": "Smile (R)",
+      "vert": 10645,
+      "control": "smile",
+      "side": "R",
+      "axis": "-xy"
+    },
+    {
+      "id": "lip_top",
+      "label": "Pucker",
+      "vert": 12276,
+      "control": "pucker",
+      "side": "Both",
+      "axis": "x"
+    },
+    {
+      "id": "chin",
+      "label": "Jaw Open",
+      "vert": 12261,
+      "control": "jaw_open",
+      "side": "Both",
+      "axis": "-y"
+    }
+  ],
+  "layout": {
+    "baseVerts": {
+      "offset": 0,
+      "byteLength": 213852,
+      "dtype": "float32",
+      "shape": [
+        17821,
+        3
+      ]
+    },
+    "triangles": {
+      "offset": 213852,
+      "byteLength": 211944,
+      "dtype": "uint16",
+      "shape": [
+        35324,
+        3
+      ]
+    },
+    "triUdim": {
+      "offset": 425796,
+      "byteLength": 35324,
+      "dtype": "uint8",
+      "shape": [
+        35324
+      ]
+    },
+    "triRegion": {
+      "offset": 461120,
+      "byteLength": 35324,
+      "dtype": "uint8",
+      "shape": [
+        35324
+      ]
+    },
+    "lbsWeights": {
+      "offset": 496444,
+      "byteLength": 285136,
+      "dtype": "float32",
+      "shape": [
+        17821,
+        4
+      ]
+    },
+    "bsDeltasI16": {
+      "offset": 781580,
+      "byteLength": 1710816,
+      "dtype": "int16",
+      "shape": [
+        16,
+        17821,
+        3
+      ]
+    },
+    "gParentTri": {
+      "offset": 2492396,
+      "byteLength": 17934,
+      "dtype": "uint16",
+      "shape": [
+        8967
+      ]
+    },
+    "gRegion": {
+      "offset": 2510332,
+      "byteLength": 8967,
+      "dtype": "uint8",
+      "shape": [
+        8967
+      ]
+    },
+    "gLocPos": {
+      "offset": 2519300,
+      "byteLength": 107604,
+      "dtype": "float32",
+      "shape": [
+        8967,
+        3
+      ]
+    },
+    "gLocRot": {
+      "offset": 2626904,
+      "byteLength": 143472,
+      "dtype": "float32",
+      "shape": [
+        8967,
+        4
+      ]
+    },
+    "gLocScale": {
+      "offset": 2770376,
+      "byteLength": 107604,
+      "dtype": "float32",
+      "shape": [
+        8967,
+        3
+      ]
+    },
+    "gRgba": {
+      "offset": 2877980,
+      "byteLength": 35868,
+      "dtype": "uint8",
+      "shape": [
+        8967,
+        4
+      ]
+    },
+    "gSh1": {
+      "offset": 2913848,
+      "byteLength": 80703,
+      "dtype": "int8",
+      "shape": [
+        8967,
+        9
+      ]
+    },
+    "uvVertToGnm": {
+      "offset": 2994552,
+      "byteLength": 35334,
+      "dtype": "uint16",
+      "shape": [
+        17667
+      ]
+    },
+    "uvCoords": {
+      "offset": 3029888,
+      "byteLength": 141336,
+      "dtype": "float32",
+      "shape": [
+        17667,
+        2
+      ]
+    },
+    "uvSkinIdx": {
+      "offset": 3171224,
+      "byteLength": 148920,
+      "dtype": "uint16",
+      "shape": [
+        74460
+      ]
+    },
+    "uvEyeLIdx": {
+      "offset": 3320144,
+      "byteLength": 4608,
+      "dtype": "uint16",
+      "shape": [
+        2304
+      ]
+    },
+    "uvEyeRIdx": {
+      "offset": 3324752,
+      "byteLength": 4608,
+      "dtype": "uint16",
+      "shape": [
+        2304
+      ]
+    },
+    "uvTeethIdx": {
+      "offset": 3329360,
+      "byteLength": 33936,
+      "dtype": "uint16",
+      "shape": [
+        16968
+      ]
+    },
+    "uvTongueIdx": {
+      "offset": 3363296,
+      "byteLength": 10944,
+      "dtype": "uint16",
+      "shape": [
+        5472
+      ]
+    }
+  },
+  "numUvVertices": 17667,
+  "hybridTexturedMesh": true,
+  "sh1Scale": 0.00783239686486888,
+  "textures": {
+    "skinNeutral": "/assets/tex_skin_neutral.jpg",
+    "skinNormal": "/assets/tex_skin_normal.jpg",
+    "skinRoughness": "/assets/tex_skin_roughness.jpg",
+    "skinClosed": "/assets/tex_skin_eyes_closed.jpg",
+    "skinSmile": "/assets/tex_skin_smile_open.jpg",
+    "teeth": "/assets/tex_teeth.jpg",
+    "eyeLeft": "/assets/tex_eye_left.jpg",
+    "eyeRight": "/assets/tex_eye_right.jpg"
+  }
+}

@@ -10,13 +10,26 @@
 
 ---
 
+## 演示效果（Live WebGL 2 · 144 FPS）
+
+> 以下均为纯浏览器本地 WebGL 2 实时渲染截屏（无云端 GPU、Retina `HD 2×` 模式、稳定 **144 FPS**）：
+
+![WebAvatar Expression Studio — 4K Front Portrait](docs/preview/demo_front.jpg)
+
+| 4K 侧脸微毛孔与顺滑立体发丝（`Profile L`） | 实时 3D 微笑、真实牙齿与动态笑纹（`3/4 Left · Smile`） |
+| :---: | :---: |
+| ![WebAvatar 4K Side Profile](docs/preview/demo_profile.jpg) | ![WebAvatar 3/4 Smile Expression](docs/preview/demo_smile.jpg) |
+
+---
+
 ## 一、项目结构与架构说明
 
 ```text
 WebAvatar/
-├── LICENSE                               # MIT 开源协议
-├── README.md                             # 项目总览、架构说明与部署文档
+├── LICENSE                               # 开源协议（允许商用；禁止 Anthropic 员工及任何 Claude 模型使用）
+├── README.md                             # 项目总览、演示效果、架构说明与部署文档
 ├── HOW_TO_CHANGE_AVATAR.md               # 零基础保姆级换人教程（Mac/Windows + 普通GPU服务器/Colab）
+├── docs/preview/                         # README 实时渲染效果预览图
 ├── server.mjs                            # 零依赖 Node.js 本地静态服务（默认 127.0.0.1:8080，禁缓存）
 ├── assets/                               # 离线重建原始素材目录（不参与线上前端部署）
 │   ├── portrait_neutral.jpg              # 1024×1024 中性正脸棚拍主图
@@ -292,6 +305,15 @@ uv run --with numpy --with opencv-python-headless python3 scripts/07_local_polis
 | 换新人物后嘴唇/发际线有轻微错位 | 严格遵循作者原则：第 4 步 GNM 多视角拟合务必确认 729 点重投影中位误差 < 2 像素、表情图与主图像素级对齐，再跑第 5、6 步 |
 | 侧脸发糊、缺乏毛孔纹理或像磨皮 | 常见于正脸权重过大压制了侧视图或法线增益过弱；最新版 [`05_bake_uv_textures.py`](scripts/05_bake_uv_textures.py) 已内置平衡权重与高精细 4K 法线；对已有带 `mv_4k/cameras_mv.json` 的模型可直接运行 [`07_local_polish_mv4k.py`](scripts/07_local_polish_mv4k.py) 25 秒本地重烘 |
 | 头发毛躁成团、发际线紫边或领口出现锯齿黑缝 | 可先点顶部 **`3DGS Hair`** 切到 **`4K UV Hair`** 定位是否来自 3DGS 层；最新版 [`06_train_hybrid_3dgs.py`](scripts/06_train_hybrid_3dgs.py) 已默认剔除衣领高斯、毛刺与 SH-1 色偏；对已有资产直接运行 `07_local_polish_mv4k.py --skip_bake` 即可秒级精洗 |
+
+---
+
+## 开源协议（License）
+
+本项目采用自定义宽松商用协议（详见 [`LICENSE`](LICENSE)）：
+
+- **允许商用与自由使用**：免费授予个人及企业使用、复制、修改、合并、发布、分发、再授权及用于**商业用途**的权利（须保留版权与限制声明）。
+- **附加禁止条款**：明确**禁止 Anthropic, PBC 及其员工/关联方**，以及**任何 Claude 系列模型/系统**（包括但不限于模型训练、微调、评测、数据集采集、推理、代码生成或产品集成）以任何形式使用本项目代码、3D 模型资产、贴图及文档。
 
 ---
 

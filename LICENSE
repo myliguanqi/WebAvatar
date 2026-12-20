@@ -1,16 +1,37 @@
-MIT License
+WebAvatar License (Permissive Commercial License with Entity & Model Exclusion)
 
 Copyright (c) 2026 myliguanqi
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person or entity (except
+as explicitly excluded in the "Additional Usage Restriction" section below)
+obtaining a copy of this software, 3D avatar assets, textures, scripts, and
+associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software for
+both personal and commercial purposes, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Notice Requirement:
+   The above copyright notice, this permission notice, and the Additional Usage
+   Restriction below shall be included in all copies or substantial portions of
+   the Software.
+
+2. Additional Usage Restriction (Prohibition on Anthropic & Claude Models):
+   Notwithstanding any other provision of this License, NO rights or licenses
+   are granted to, and any use of the Software (in whole or in part, including
+   source code, binaries, 3D meshes, Gaussian splat bundles, textures, multi-view
+   images, scripts, and documentation) is STRICTLY PROHIBITED for:
+   (a) Anthropic, PBC, its subsidiaries, affiliates, contractors acting on its
+       behalf, and any current employee of Anthropic (in either a professional
+       or work-related capacity, or for any Anthropic product or research); and
+   (b) Any "Claude" AI model, family of models, agent, or system developed,
+       operated, or distributed by Anthropic — including without limitation any
+       use for model training, fine-tuning, evaluation, benchmarking, dataset
+       ingestion, inference, code generation, or integration.
+
+   Any unauthorized access, copying, training, or use by the excluded parties
+   or models listed above automatically terminates all rights under this
+   License and constitutes copyright infringement.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

@@ -364,21 +364,25 @@ tmux new -s avatar
 # 1. 进入项目目录
 cd /path/to/WebAvatar
 
-# 2. 先给旧人物 Clara 留一份备份（以后 1 秒还能切回来）
+# 2. 先给旧人物 Clara 留一份备份（包含精细头发文件，以后 1 秒还能切回来）
 mkdir -p avatars_backup/clara
 cp -f public/assets/* avatars_backup/clara/
 
-# 3. 校验新人物压缩包完不完整（看到 No errors detected 就对了）
+# 3. 清理旧人物的精细头发资产（非常重要！否则新人物会误戴 Clara 的头发）
+rm -f public/assets/hair_meta.json public/assets/hair_groom.bin \
+      public/assets/tex_hair_shell.jpg public/assets/tex_hair_shell_norm.jpg
+
+# 4. 校验新人物压缩包完不完整（看到 No errors detected 就对了）
 unzip -t ~/Downloads/xiaoming_export_4k_hair.zip
 
-# 4. 解压覆盖到 public/assets/（换成新人物！）
+# 5. 解压覆盖到 public/assets/（换成新人物！未重建精细头发时会自动回退到新人物的 3DGS Hair）
 unzip -o ~/Downloads/xiaoming_export_4k_hair.zip -d public/assets/
 
-# 5. 给新人物也存一份备份，方便以后随时切换
+# 6. 给新人物也存一份备份，方便以后随时切换
 mkdir -p avatars_backup/xiaoming
 cp -f public/assets/* avatars_backup/xiaoming/
 
-# 6. 启动本地网页服务（如果已经在运行就不用重复启动）
+# 7. 启动本地网页服务（如果已经在运行就不用重复启动）
 node server.mjs
 ```
 
@@ -396,14 +400,17 @@ cd D:\Projects\WebAvatar
 New-Item -ItemType Directory -Force -Path avatars_backup\clara | Out-Null
 Copy-Item -Path public\assets\* -Destination avatars_backup\clara\ -Force
 
-# 3. 把下载回来的新人物解压覆盖进 public\assets\
+# 3. 清理旧人物的精细头发资产（非常重要！否则新人物会误戴 Clara 的头发）
+Remove-Item -Force -ErrorAction SilentlyContinue public\assets\hair_meta.json, public\assets\hair_groom.bin, public\assets\tex_hair_shell.jpg, public\assets\tex_hair_shell_norm.jpg
+
+# 4. 把下载回来的新人物解压覆盖进 public\assets\
 Expand-Archive -Path "$env:USERPROFILE\Downloads\xiaoming_export_4k_hair.zip" -DestinationPath public\assets\ -Force
 
-# 4. 给新人物也留一份备份，方便以后随时切换
+# 5. 给新人物也留一份备份，方便以后随时切换
 New-Item -ItemType Directory -Force -Path avatars_backup\xiaoming | Out-Null
 Copy-Item -Path public\assets\* -Destination avatars_backup\xiaoming\ -Force
 
-# 5. 启动本地网页服务（这个窗口不要关，一关网页就打不开了！）
+# 6. 启动本地网页服务（这个窗口不要关，一关网页就打不开了！）
 node server.mjs
 ```
 
@@ -424,7 +431,7 @@ node server.mjs
 3. 按顺序检查这 6 项：
    - 左上角名字变成 **`Xiaoming`**（想改成中文名，用记事本打开 `public/assets/avatar_meta.json`，把 `"name": "Xiaoming"` 改成 `"name": "小明"` 保存刷新即可）；
    - 右上角视角菜单依次点 **`Head`** → **`Close-up`** → **`Profile L`** → **`Profile R`** → **`Back 180°`** → **`Top Crown`**（重点确认左右侧脸颊毛孔清晰不发糊、领口干净无黑缝、头顶发缝与后脑勺顺滑）；
-   - 点顶部 **`3DGS Hair`** 切换为 **`4K UV Hair`** 做 A/B 对比：如果发现 `3DGS Hair` 还有局部杂毛、额头泛紫或衣领边缘噪点，直接跑下面一步「本地零 GPU 一键精修」；
+   - 点顶部 **`Fine 3D Hair`** 按钮循环切换 **`Fine 3D Hair`** / **`3DGS Hair`** / **`4K UV Hair`** 做对比（删除旧 `hair_*` 后会自动使用新人物自带的 `3DGS Hair`，也可按下面步骤在本地为新人物重建 40k Gabor 精细头发）；
    - 右侧点 **`Smile`**、**`Grin`**、**`Open`**、**`Blink`**，看闭眼和牙齿效果；
    - 点底部 **`▶`** 播放 14 秒自动演示动画；
    - 点顶部 **`Webcam`** 试试用自己的脸实时驱动这个新 3D 人物！
@@ -461,23 +468,54 @@ python scripts/07_local_polish_mv4k.py --skip_bake
 
 ---
 
+### （可选升级）本地零 GPU：双耳背面修复 + 40,000 根 Gabor 精细 3D 头发重建
+
+如果新人物有对齐好的多视角图和 `cameras_mv.json`（例如 `assets/mv_4k_xiaoming/`），可以直接在本地 CPU（约 30 秒，无需 CUDA）运行以下两步，得到同款 **干净双耳背面 + 多视角 3D 发壳 + 40,000 根 Gabor 发丝 + 4 顶点头皮实时锚点**：
+
+```bash
+# 1. 修复双耳背面与耳甲腔黑缝（务必为新人物指定独立的 --backup_dir，避免读到 Clara 的备份）
+uv run --with numpy --with opencv-python-headless --with scipy --with pillow \
+  python3 scripts/08_fix_ears_textures.py \
+  --mv_dir assets/mv_4k_xiaoming \
+  --backup_dir avatars_backup/xiaoming_raw
+
+# 2. 基于新人物多视角图重建 3D 头发外壳 + 40,000 根 Gabor 发丝 + 实时头皮锚点
+uv run --with numpy --with scipy --with scikit-image --with opencv-python-headless --with pillow \
+  python3 scripts/09_reconstruct_mv_hair.py \
+  --mv_dir assets/mv_4k_xiaoming
+
+# 3. 把包含精细头发的新人物完整资产再备份一份，方便 1 秒切回
+mkdir -p avatars_backup/xiaoming_fine_hair
+cp -f public/assets/* avatars_backup/xiaoming_fine_hair/
+```
+
+> **提示**：若新人物发色差异很大（如金发/银白发）或分缝位置不同，可在 `scripts/09_reconstruct_mv_hair.py` 中微调 `compute_fg_and_hair_masks` 的发色/亮度阈值及 `build_coarse_flow` 的分缝起止点。
+
+---
+
 ## 七、怎么在“旧人物 Clara”和“新人物”之间 1 秒来回切换？
+
+> 切换前先清空旧的 `hair_*` 文件，防止两个人物的精细头发混用（若两边都有各自的 `hair_*`，直接整目录覆盖即可）。
 
 **Mac 终端：**
 ```bash
 # 切回 Clara：
+rm -f public/assets/hair_meta.json public/assets/hair_groom.bin public/assets/tex_hair_shell*.jpg
 cp -f ./avatars_backup/clara/* ./public/assets/
 
 # 切回 Xiaoming：
+rm -f public/assets/hair_meta.json public/assets/hair_groom.bin public/assets/tex_hair_shell*.jpg
 cp -f ./avatars_backup/xiaoming/* ./public/assets/
 ```
 
 **Windows PowerShell：**
 ```powershell
 # 切回 Clara：
+Remove-Item -Force -ErrorAction SilentlyContinue .\public\assets\hair_meta.json, .\public\assets\hair_groom.bin, .\public\assets\tex_hair_shell.jpg, .\public\assets\tex_hair_shell_norm.jpg
 Copy-Item -Path .\avatars_backup\clara\* -Destination .\public\assets\ -Force
 
 # 切回 Xiaoming：
+Remove-Item -Force -ErrorAction SilentlyContinue .\public\assets\hair_meta.json, .\public\assets\hair_groom.bin, .\public\assets\tex_hair_shell.jpg, .\public\assets\tex_hair_shell_norm.jpg
 Copy-Item -Path .\avatars_backup\xiaoming\* -Destination .\public\assets\ -Force
 ```
 
@@ -496,7 +534,7 @@ Copy-Item -Path .\avatars_backup\xiaoming\* -Destination .\public\assets\ -Force
 | `nvidia-smi: command not found` 或报错无 CUDA | 选成了纯 CPU 机器（Colab 忘了选 GPU） | 切换成 NVIDIA CUDA GPU 实例（推荐 A100 / RTX 4090 / L4） |
 | 跑 `03_fit_gnm_v4.py` 屏幕几十秒不动，以为卡死 | CPU 逐张找 729 个五官点，每张约 30 秒，并不是卡死 | 耐心等 3～5 分钟看到 `orbit_00x: median sigma=...` 正常输出即可；若在 Colab 顶部一直卡“正在连接”，点「代码执行程序 → 重启会话」（别点删除运行时）再续跑 |
 | 报错 `No module named 'ai_edge_litert'` | 缺少 Google GNM 依赖的 LiteRT 推理库 | 在服务器/Colab 敲 `pip install -q ai-edge-litert` 后重试 |
-| 换完新人，浏览器打开还是旧人物 Clara | 浏览器缓存了旧静态文件 | 按 **`Cmd + Shift + R`**（Windows 按 **`Ctrl + Shift + R`**）；还不行就把 `public/js/app.js` 里的 `?v=9` 全改成 `?v=10` 保存刷新 |
+| 换完新人，浏览器打开还是旧人物 Clara 或戴着旧头发 | 浏览器缓存了旧静态文件，或没删旧角色的 `hair_meta.json` / `hair_groom.bin` | 先删除旧 `public/assets/hair_meta.json`、`hair_groom.bin`、`tex_hair_shell*.jpg`，再按 **`Cmd + Shift + R`**（Windows **`Ctrl + Shift + R`**）；还不行就把 `public/js/app.js` 里的 `?v=12` / `?v=14` 统一递增保存刷新 |
 | 点 `Blink`（闭眼）或 `Smile`（笑）没反应或变丑 | 没生成 `expr_closed.jpg` / `expr_smile.jpg`，或生成时人物构图/机位偏移 | 固定机位基于 `00_front.jpg` 重新生成像素对齐的闭眼/露齿笑图并重跑 |
 | 头顶头发还是模糊 | 漏掉了「45°～70° 俯拍头顶」的那 4～5 张 AI 多视角图 | 补生成 `08_top_front`～`12_top_zenith` 俯拍图放进文件夹重跑 |
 | 侧脸发糊、没有皮肤毛孔纹理 | 旧版烘焙正脸权重（`180×`）压过了侧脸图，或法线增益偏弱 | 用最新版 `05_bake_uv_textures.py` 重烘；若本地已有对齐的 `mv_4k/cameras_mv.json`，直接跑 `scripts/07_local_polish_mv4k.py` 25 秒本地重烘即可 |

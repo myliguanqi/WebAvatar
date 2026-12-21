@@ -1,0 +1,177 @@
+{
+  "version": 3,
+  "kind": "mv_shell_gabor_strands",
+  "hasScalpAnchors": true,
+  "numShellVerts": 59485,
+  "numShellTris": 117832,
+  "numStrands": 40000,
+  "strandPoints": 8,
+  "strandBboxMin": [
+    -0.10605146735906601,
+    -0.06142845004796982,
+    -0.1263488233089447
+  ],
+  "strandBboxMax": [
+    0.1069585531949997,
+    0.1956285685300827,
+    0.0994684100151062
+  ],
+  "headCenter": [
+    0.0,
+    0.055,
+    -0.012
+  ],
+  "headRadius": 0.088,
+  "textures": {
+    "shellAlbedo": "/assets/tex_hair_shell.jpg",
+    "shellNormal": "/assets/tex_hair_shell_norm.jpg"
+  },
+  "layout": {
+    "shellPos": {
+      "offset": 0,
+      "byteLength": 713820,
+      "dtype": "float32",
+      "shape": [
+        59485,
+        3
+      ]
+    },
+    "shellNorm": {
+      "offset": 713820,
+      "byteLength": 713820,
+      "dtype": "float32",
+      "shape": [
+        59485,
+        3
+      ]
+    },
+    "shellTang": {
+      "offset": 1427640,
+      "byteLength": 713820,
+      "dtype": "float32",
+      "shape": [
+        59485,
+        3
+      ]
+    },
+    "shellUv": {
+      "offset": 2141460,
+      "byteLength": 475880,
+      "dtype": "float32",
+      "shape": [
+        59485,
+        2
+      ]
+    },
+    "shellMeta": {
+      "offset": 2617340,
+      "byteLength": 713820,
+      "dtype": "float32",
+      "shape": [
+        59485,
+        3
+      ]
+    },
+    "shellIdx": {
+      "offset": 3331160,
+      "byteLength": 1413984,
+      "dtype": "uint32",
+      "shape": [
+        117832,
+        3
+      ]
+    },
+    "shellOffset": {
+      "offset": 4745144,
+      "byteLength": 713820,
+      "dtype": "float32",
+      "shape": [
+        59485,
+        3
+      ]
+    },
+    "shellAnchorIdx": {
+      "offset": 5458964,
+      "byteLength": 475880,
+      "dtype": "uint16",
+      "shape": [
+        59485,
+        4
+      ]
+    },
+    "shellAnchorW": {
+      "offset": 5934844,
+      "byteLength": 237940,
+      "dtype": "uint8",
+      "shape": [
+        59485,
+        4
+      ]
+    },
+    "strandPos": {
+      "offset": 6172784,
+      "byteLength": 1920000,
+      "dtype": "int16",
+      "shape": [
+        40000,
+        8,
+        3
+      ]
+    },
+    "strandTan": {
+      "offset": 8092784,
+      "byteLength": 960000,
+      "dtype": "int8",
+      "shape": [
+        40000,
+        8,
+        3
+      ]
+    },
+    "strandRgb": {
+      "offset": 9052784,
+      "byteLength": 120000,
+      "dtype": "uint8",
+      "shape": [
+        40000,
+        3
+      ]
+    },
+    "strandAttr": {
+      "offset": 9172784,
+      "byteLength": 160000,
+      "dtype": "uint8",
+      "shape": [
+        40000,
+        4
+      ]
+    },
+    "strandAnchorIdx": {
+      "offset": 9332784,
+      "byteLength": 320000,
+      "dtype": "uint16",
+      "shape": [
+        40000,
+        4
+      ]
+    },
+    "strandAnchorW": {
+      "offset": 9652784,
+      "byteLength": 160000,
+      "dtype": "uint8",
+      "shape": [
+        40000,
+        4
+      ]
+    },
+    "strandAnchorC0": {
+      "offset": 9812784,
+      "byteLength": 480000,
+      "dtype": "float32",
+      "shape": [
+        40000,
+        3
+      ]
+    }
+  }
+}

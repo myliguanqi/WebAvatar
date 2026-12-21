@@ -1,10 +1,10 @@
-# WebAvatar | Expression Studio (GNM v4 + 4K Multi-View Hair + SH-1 3DGS)
+# WebAvatar | Expression Studio (GNM v4 + 4K PBR + MV Gabor 3D Hair)
 
-基于 **Google GNM v4** 参数化头部模型、**4K 多视角 PBR 皮肤与头发（4K 颜色 + 4K 微毛孔/发丝法线 + 2K 粗糙度/SSS/空腔 AO）**、**2K 动态闭眼/微笑贴图** 与 **各向异性 `SH-1` 高光发丝 3D Gaussian Splatting** 构建的纯前端原生 **WebGL 2** 实时数字人表情工作室。
+基于 **Google GNM v4** 参数化头部模型、**4K 多视角 PBR 皮肤（4K 颜色 + 4K 微毛孔法线 + 2K 粗糙度/SSS/空腔 AO，含双耳背面与耳甲腔精准修复）**、**2K 动态闭眼/微笑贴图**、**多视角照片烘焙 3D 头发外壳 + 40,000 根 RK2 Gabor 追踪微发丝**（带实时 4 顶点头皮平滑锚点）与 **备选 `SH-1` 3DGS 头发** 构建的纯前端原生 **WebGL 2** 实时数字人表情工作室。
 
 - **零构建依赖**：纯静态 HTML + ES Modules + WebGL 2 + Web Worker，无需 Webpack / Vite / Three.js
-- **极致性能**：原生 Retina `HD 2×` 模式下稳定 **90–144 FPS**（含 4K PBR 全脸与侧脸微毛孔/发丝法线高光、4-tap 皮肤与发丝自适应锐化、实时表情形变、暖色无色偏 SH-1 + Kajiya-Kay 发丝高光与颈头 LBS 旋转）
-- **紧凑体积**：当前部署的 `Clara` 完整 4K 多视角资产包（17,821 顶点 GNM v4 网格 + 16 组 OpenXR 表情基 + 4 骨骼 LBS + **8,967 个精洗去噪 SH-1 立体发丝高斯（零衣领黑缝、零额头紫边）** + 8 张 4K/2K/1K 贴图）总计约 **10 MB**（二进制主体 `avatar_bundle.bin` 仅 **3.37 MB**）
+- **极致性能**：原生 Retina `HD 2×` 模式下稳定 **117–144 FPS**（含 4K PBR 全脸与侧脸微毛孔法线、双耳耳廓 SSS 透光、多视角烘焙发壳 + 40k 子像素 AA 各向异性微发丝与实时头皮锚定跟随）
+- **紧凑体积**：当前部署的 `Clara` 完整资产包总计约 **28 MB**（`avatar_bundle.bin` **3.2 MB** + 多视角精细头发 `hair_groom.bin` **9.8 MB** + 2K 头发贴图 **2.8 MB** + 4K/2K/1K 皮肤/表情/牙齿/眼球贴图）
 
 > **想把人物换成其他虚拟角色？** 直接看零基础保姆级手把手教程 👉 [**HOW_TO_CHANGE_AVATAR.md**](HOW_TO_CHANGE_AVATAR.md)（统一采用 **AI 生成多角度超清虚拟人路线**，含 Mac / Windows 基础命令、普通 Linux GPU 服务器与 Google Colab 双环境、12～15 张出图规范、硬件对比与排坑手册）。
 
@@ -48,23 +48,30 @@ WebAvatar/
 │   ├── 04_export_base_rig.py             # OpenXRConversion v4 导出 16 组全幅度表情基与 4 骨骼基础 Rig
 │   ├── 05_bake_uv_textures.py            # GPU 双三次采样烘焙 4K 平衡正/侧脸皮肤与全头头发/高精细 4K 微毛孔与发丝法线/2K PBR/动态表情/1K 牙齿眼球
 │   ├── 06_train_hybrid_3dgs.py           # 原生 2K 监督深度对齐各向异性 SH-1 发丝 3DGS 训练（默认剔除衣领高斯、外突毛刺与 SH-1 色偏）+ 打包导出
-│   └── 07_local_polish_mv4k.py           # 【零 GPU 本地精修】用 mv_4k + cameras_mv.json 25 秒重烘 4K 侧脸毛孔/法线，并精洗 3DGS 头发/衣领噪点
+│   ├── 07_local_polish_mv4k.py           # 【零 GPU 本地精修】用 mv_4k + cameras_mv.json 25 秒重烘 4K 侧脸毛孔/法线，并精洗 3DGS 头发/衣领噪点
+│   ├── 08_fix_ears_textures.py           # 【零 GPU 本地修复】形态学闭运算修补前耳甲腔黑缝 + 严格后向耳廓修复（不误伤颞部头发）+ 重生成 4K 法线/PBR
+│   └── 09_reconstruct_mv_hair.py         # 【零 GPU 本地重建】12 视角 32 角度 Gabor 方向场 + 160³ 视觉外壳 + 40k RK2 追踪发丝 + 4 顶点头皮锚点导出
 └── public/                               # 可直接独立部署的 100% 纯静态前端目录
-    ├── index.html                        # Studio 主页面布局（含 Top Crown 头顶视角、3DGS Hair / 4K UV Hair 切换开关）
+    ├── index.html                        # Studio 主页面布局（含 Back 3/4 L/R、Top Crown 视角与 Fine 3D Hair / 3DGS / 4K UV 切换）
     ├── css/
     │   └── studio.css                    # 暗色专业工作台样式
     ├── js/
     │   ├── app.js                        # 状态管理、交互控制、12 表情预设、14s 关键帧时间轴与相机轨道
     │   ├── rig.js                        # GNM v4 16 表情基双侧混合 + 4 骨骼层级 LBS + 三角形局部坐标系
-    │   ├── renderer.js                   # WebGL 2 多通道渲染器（4K PBR 皮肤与发丝 CAS 锐化 + 精洗 SH-1 3DGS + 折射眼球）
+    │   ├── renderer.js                   # WebGL 2 多通道渲染器（4K PBR 皮肤、耳廓 SSS、实时顶点纹理 texVertPos + 备选 SH-1 3DGS）
+    │   ├── hair.js                       # 多视角照片烘焙 3D 头发外壳 + 40k Gabor 微发丝 + 实时 4 顶点头皮锚点 GPU 渲染器
     │   ├── sortWorker.js                 # Web Worker 线程 O(N) 16-bit 基数深度排序
     │   └── webcam.js                     # MediaPipe Face Landmarker 浏览器端实时摄像头驱动
     └── assets/                           # 当前加载的数字人运行时资产包（换人只需替换此目录）
-        ├── avatar_meta.json              # 角色元数据（GNM v4 · 4K MV-Hair + SH-1）、二进制索引、骨骼、表情基与手柄 ID（7 KB）
-        ├── avatar_bundle.bin             # 二进制紧凑资产（3.37 MB：17,821 顶点、UV、LBS、16 表情基、8,967 精洗 SH-1 头发高斯）
-        ├── tex_skin_neutral.jpg          # 4096×4096 4K 多视角皮肤与头顶/左右/后脑勺主贴图（2.6 MB）
-        ├── tex_skin_normal.jpg           # 4096×4096 4K 切线空间微毛孔与发丝法线贴图（2.6 MB）
-        ├── tex_skin_roughness.jpg        # 2048×2048 2K 粗糙度 / 次表面散射 / 微空腔 PBR 贴图（279 KB）
+        ├── avatar_meta.json              # 角色元数据（GNM v4）、二进制索引、骨骼、表情基与手柄 ID（7.0 KB）
+        ├── avatar_bundle.bin             # 二进制紧凑资产（3.2 MB：17,821 顶点、UV、LBS、16 表情基、8,967 精洗 SH-1 头发高斯）
+        ├── hair_meta.json                # 精细 3D 头发元数据（version 3，hasScalpAnchors: true，3.0 KB）
+        ├── hair_groom.bin                # 多视角头发外壳（59,485 顶点 / 118,030 面）+ 40,000 根 Gabor 发丝 + 4 顶点头皮锚点（9.8 MB）
+        ├── tex_hair_shell.jpg            # 2048×2048 多视角照片烘焙头发外壳颜色贴图（993 KB）
+        ├── tex_hair_shell_norm.jpg       # 2048×2048 头发微发丝切线空间法线贴图（1.8 MB）
+        ├── tex_skin_neutral.jpg          # 4096×4096 4K 多视角皮肤与头皮贴图（已修复双耳背面与耳甲腔，2.8 MB）
+        ├── tex_skin_normal.jpg           # 4096×4096 4K 切线空间微毛孔与发丝法线贴图（5.7 MB）
+        ├── tex_skin_roughness.jpg        # 2048×2048 2K 粗糙度 / 次表面散射 / 微空腔 PBR 贴图（595 KB）
         ├── tex_skin_eyes_closed.jpg      # 2048×2048 2K 动态闭眼眼睑 UV 贴图（556 KB）
         ├── tex_skin_smile_open.jpg       # 2048×2048 2K 动态微笑鱼尾纹/法令纹 UV 贴图（551 KB）
         ├── tex_teeth.jpg                 # 1024×1024 牙齿与牙龈 UV 贴图（222 KB）
@@ -81,10 +88,14 @@ WebAvatar/
    - 按与 PyTorch 训练完全一致的公式计算 35,324 个三角面片局部坐标系 $(\mathbf{T}, \mathbf{R}, k)$，写入 `RGBA32F` 纹理。
 2. **Pass 0 — GPU MRT 预计算（`renderer.js`）**：
    - 单张全屏小纹理（`512 × ceil(G/512)`）以线性缓存友好方式，每个高斯仅计算 1 次世界变换、3D→2D EWA 协方差投影（头发 `eps2d = 0.055`、单点上限 `14 mm`）、`SH-1` 视角相关色彩与 Kajiya-Kay 各向异性发丝光泽，输出至半精度 `RGBA16F` 缓存。
-3. **Pass 1 — 4K PBR 纹理 GNM 网格（写深度缓冲）**：
-   - 绘制无缝 UV 拆分网格（17,667 顶点）：4K 平衡多视角皮肤与头皮发丝贴图（**皮肤与发丝同步启用负 Mip 偏移 `-0.35 / -0.55` + 防振铃 4-tap CAS 自适应锐化**，并由高精细 4K 皮肤微毛孔/发丝法线与 2K 粗糙度/SSS 驱动立体质感；领口完全由 4K UV 网格无缝呈现，无黑缝）+ 2K 实时闭眼/微笑贴图 + 1K 真实 3D UV 牙齿与口腔阴影 + 1K 照片眼球（可一键切换解析双球体角膜折射 Shader）。
-4. **Pass 2 — 精洗 SH-1 3DGS 立体发丝体积叠加（开启 `GL_LEQUAL` 深度测试，关闭深度写入，支持顶部一键开关）**：
-   - 结合后台 `sortWorker.js` 异步 16-bit 基数排序索引，以 `+2.2 mm` 深度偏移无缝叠加 **8,967 个** 精洗后的立体发丝高斯（已剔除全部衣领高斯、落于皮肤/额头/耳周/后颈的杂点与外突毛刺，色彩与 4K UV 发丝对齐且 `SH-1` 改为暖发无色偏高光），可在顶部栏随时在 **`3DGS Hair`** 与 **`4K UV Hair`** 之间切换对比。
+3. **Pass 1 — 4K PBR 纹理 GNM 网格（写深度缓冲并同步上传实时顶点纹理）**：
+   - 绘制无缝 UV 拆分网格（17,667 顶点）：4K 平衡多视角皮肤与头皮贴图（**负 Mip 偏移 `-0.35 / -0.55` + 防振铃 4-tap CAS 自适应锐化**，双耳区域强制剔除 `isBakedHair` 并增强耳廓暖色 SSS 透光；领口由 4K UV 网格无缝呈现）+ 2K 实时闭眼/微笑贴图 + 1K 真实 3D UV 牙齿与口腔阴影 + 1K 照片眼球（可一键切换解析双球体角膜折射 Shader）；
+   - 同时将实时形变后的 `rig.deformedVerts` 写入 `256 × ceil(V/256)` 的 `RGBA32F` 纹理 `texVertPos`，供头发着色器实时读取。
+4. **Pass 2 — 头发渲染（顶部按钮可在 `Fine 3D Hair` / `3DGS Hair` / `4K UV Hair` 之间循环切换）**：
+   - **`Fine 3D Hair`（默认，`hair.js`）**：
+     - **Subpass A（不透明发壳核心）**写深度保证准确遮挡；**Subpass B（发际线/耳缘/后颈羽化边缘）**透明混合融入 4K UV 头皮；**Subpass C（40,000 根 RK2 Gabor 追踪 3D 微发丝）**以视角对齐丝带展开并做 Frostbite/Unreal 子像素抗锯齿 coverage clamping，配双瓣 Marschner / Kajiya-Kay 各向异性高光。
+     - 全部外壳顶点与发丝根部通过 **4 顶点头皮高斯平滑锚点**（排除前脸五官与外耳，`σ = 15 mm`）在 GPU 中实时 `texelFetch(u_vertPosTex)` 跟随 `blink`、`brow_lift`、`brow_knit`、`smile_open` 等表情形变与颈头 LBS 旋转，零冻结、零滞后。
+   - **`3DGS Hair`（备选/回退）**：结合后台 `sortWorker.js` 异步 16-bit 基数排序索引叠加 **8,967 个** 精洗后的 SH-1 立体发丝高斯（当新角色尚未生成 `hair_groom.bin` 时自动回退至此模式）。
 
 ---
 
@@ -114,12 +125,12 @@ PORT=3000 node server.mjs
   - **视图模式**：`Portrait`（4K 多视角混合照片级）/ `Rig`（GNM v4 泥塑网格 + 程序化折射眼球）/ `Wire`（拓扑线框）
   - **`HD 2×` / `Fast 1.25×`**：切换原生 Retina 2× 超清与轻量 1.25× 渲染
   - **`Eyes: Photo` / `Eyes: Cornea`**：切换真实照片烘焙眼球 vs. 解析双球体角膜折射程序化眼球
-  - **`3DGS Hair` / `4K UV Hair`**：一键切换「4K UV 网格 + 精洗 3DGS 立体发量」与「纯 4K UV 网格」对比验收
+  - **`Fine 3D Hair` / `3DGS Hair` / `4K UV Hair`**：一键循环切换「多视角外壳 + 40k Gabor 精细发丝」、「精洗 3DGS 立体发量」与「纯 4K UV 网格」对比验收
   - **`Webcam`**：调用本地摄像头 + MediaPipe Face Landmarker（自动按需加载）实时驱动表情、视线和头姿
   - **`↶` / `↷` / `Export`**：撤销（`Cmd/Ctrl+Z`）、重做（`Cmd/Ctrl+Shift+Z`）、导出当前姿态与关键帧 JSON
 - **3D 视口交互**
   - **拖动画布空白处**：360° 自由环绕查看；**滚轮**或底部 `− / +` 缩放；**`Shift + 拖动`**（或中键）上下平移
-  - **右上角相机预设**：`Head`、`Close-up`、`3/4 Left`、`3/4 Right`、`Profile L/R`、`Back 180°`、`Top Crown`（头顶俯拍）
+  - **右上角相机预设**：`Head`、`Close-up`、`3/4 Left`、`3/4 Right`、`Profile L/R`、`Back 3/4 L/R`（检查双耳背面与发际）、`Back 180°`、`Top Crown`（头顶俯拍）
   - **面上 13 个交互手柄（`Handles` 开关）**：
     - 拖嘴角控制微笑、拖下巴控制张嘴、拖上唇控制嘟嘴、拖眉峰/眉心控制挑眉与皱眉、拖眼睑控制眨眼；
     - 拖**鼻梁**控制转头/点头，拖**额头**控制歪头；
@@ -208,11 +219,15 @@ server {
 
 ### 场景 A：已有打包好的新角色资产（`*_export_4k_hair.zip`）
 
-直接解压覆盖 `public/assets/` 并强制刷新浏览器（`Cmd/Ctrl + Shift + R`）即可生效：
+先清理旧角色的精细头发文件（避免新人物误戴旧角色的 `hair_groom.bin`），再解压覆盖 `public/assets/` 并强制刷新浏览器（`Cmd/Ctrl + Shift + R`）：
 
 ```bash
+rm -f public/assets/hair_meta.json public/assets/hair_groom.bin \
+      public/assets/tex_hair_shell.jpg public/assets/tex_hair_shell_norm.jpg
 unzip -o /path/to/new_person_export_4k_hair.zip -d ./public/assets/
 ```
+
+删掉旧 `hair_*` 后前端会自动回退至新角色自带的 **`3DGS Hair`**；若要为新角色重建同款 **40k Gabor 精细头发 + 双耳修复**，见下方 Step 8 & Step 9。
 
 如果想修改左上角显示的角色名，编辑 `public/assets/avatar_meta.json` 中的 `"name": "你的角色名"` 即可。
 
@@ -275,15 +290,22 @@ WORK_DIR=/content/work AVATAR_NAME="Alex" bash scripts/run_multiview_4k.sh
 | **Step 5** | [`scripts/05_bake_uv_textures.py`](scripts/05_bake_uv_textures.py) | GPU 双三次投影烘焙 8 张贴图（**平衡正/侧视角权重避免正脸压糊侧脸** + 高精细 `strength=11.5` 4K 微毛孔与发丝法线 + 2K PBR + 2K 闭眼/微笑 + 1K 牙齿与眼球） | ~90 秒 |
 | **Step 6** | [`scripts/06_train_hybrid_3dgs.py`](scripts/06_train_hybrid_3dgs.py) | 原生 2K 监督训练深度对齐各向异性 SH-1 发丝 3DGS（多视角下**默认跳过衣领高斯、剔除外突毛刺/薄雾、暖色调无色偏 SH-1 量化**），打包导出 `<name>_export_4k_hair.zip` | ~3.5 分钟 |
 | **Step 7（可选本地精修）** | [`scripts/07_local_polish_mv4k.py`](scripts/07_local_polish_mv4k.py) | **零 GPU 本地 CPU 精修**（Mac/Linux/Windows 通用）：若已有 `cameras_mv.json` 对齐的多视角图，约 25 秒重烘 4K 侧脸毛孔/法线（含耳廓收紧 `z_tol` 与领口 `cos^18` 融合）并按 UV 肤色掩码精洗 3DGS 头发/衣领高斯 | ~25 秒（CPU） |
+| **Step 8（本地双耳修复）** | [`scripts/08_fix_ears_textures.py`](scripts/08_fix_ears_textures.py) | **零 GPU 本地修复**：形态学闭运算修补前耳甲腔黑缝 + 严格后向耳廓修复（不误伤颞部头发），重生成 4K 法线与 2K 粗糙度/SSS 贴图 | ~10 秒（CPU） |
+| **Step 9（本地精细头发重建）** | [`scripts/09_reconstruct_mv_hair.py`](scripts/09_reconstruct_mv_hair.py) | **零 GPU 本地重建**：12 视角 32 角度 Gabor 方向场 + `160³` 视觉外壳 + 2K 照片烘焙 + 40,000 根 RK2 追踪发丝 + 4 顶点头皮锚点导出 `hair_groom.bin` | ~18 秒（CPU） |
 
-将生成的 `<name>_export_4k_hair.zip`（约 8–14 MB）传回本机并解压覆盖到 `public/assets/`，如需进一步做本地零 GPU 精修（推荐用于带 `mv_4k/cameras_mv.json` 的棚拍资产或清洗已有导出包中的杂毛/衣领噪点），运行：
+将生成的 `<name>_export_4k_hair.zip` 传回本机并清理旧 `hair_*` 文件后解压到 `public/assets/`，如需进一步做本地零 GPU 精修、双耳修复与 40k Gabor 精细头发重建：
 
 ```bash
-# 全套本地精修（自动备份原始资产至 avatars_backup/raw_before_polish，25 秒完成）
+# Step 7：全套本地精修（自动备份原始资产至 avatars_backup/raw_before_polish，25 秒完成）
 uv run --with numpy --with opencv-python-headless python3 scripts/07_local_polish_mv4k.py
 
-# 若无 cameras_mv.json，仅清洗 avatar_bundle.bin 中的衣领与杂毛 3DGS 高斯
-uv run --with numpy --with opencv-python-headless python3 scripts/07_local_polish_mv4k.py --skip_bake
+# Step 8：双耳背面与耳甲腔修复（换新人物时务必指定独立的 --mv_dir 与 --backup_dir）
+uv run --with numpy --with opencv-python-headless --with scipy --with pillow \
+  python3 scripts/08_fix_ears_textures.py --mv_dir assets/mv_4k --backup_dir avatars_backup/before_fine_hair
+
+# Step 9：多视角 3D 头发外壳 + 40,000 根 Gabor 发丝 + 实时 4 顶点头皮锚点重建
+uv run --with numpy --with scipy --with scikit-image --with opencv-python-headless --with pillow \
+  python3 scripts/09_reconstruct_mv_hair.py --mv_dir assets/mv_4k
 ```
 
 强制刷新浏览器（`Cmd/Ctrl + Shift + R`）即可看到全新人物以 **4K 全脸+侧脸毛孔画质 + 顺滑精洗发丝 + 90–144 FPS** 实时运行！
@@ -299,7 +321,7 @@ uv run --with numpy --with opencv-python-headless python3 scripts/07_local_polis
 
 | 现象 | 原因与解决方法 |
 | :--- | :--- |
-| 替换 `public/assets/` 后画面还是旧人物 | 浏览器缓存了旧静态资源；在浏览器按 `Cmd/Ctrl + Shift + R` 强制刷新，或在 `public/js/app.js` 里递增 `?v=9` 版本号 |
+| 替换 `public/assets/` 后画面还是旧人物或戴着旧头发 | 浏览器缓存或未清理旧角色的 `hair_*` 文件；先删除旧 `hair_meta.json` / `hair_groom.bin` / `tex_hair_shell*.jpg` 并按 `Cmd/Ctrl + Shift + R` 强制刷新（必要时递增 `public/js/app.js` 中的 `?v=12` / `?v=14`） |
 | 点击 `Webcam` 提示无权限或无法启动 | 请确认访问地址是 `http://127.0.0.1:8080`、`http://localhost:8080` 或 **`https://`** 公网域名；检查 macOS 系统设置 → 隐私与安全性 → 摄像头权限是否对浏览器开启 |
 | 高分屏下感觉帧率不够高 | 点击顶部 **`HD 2×`** 切换为 **`Fast 1.25×`**；并确认 Chrome 已开启硬件加速（`chrome://settings/system`） |
 | 换新人物后嘴唇/发际线有轻微错位 | 严格遵循作者原则：第 4 步 GNM 多视角拟合务必确认 729 点重投影中位误差 < 2 像素、表情图与主图像素级对齐，再跑第 5、6 步 |
@@ -317,9 +339,12 @@ uv run --with numpy --with opencv-python-headless python3 scripts/07_local_polis
 
 ---
 
-## 参考开源项目
+## 参考开源项目与论文
 
 - [google/GNM](https://github.com/google/GNM) — Google 开源参数化人头模型与感知套件（Apache 2.0）
 - [otiek/HumanOrbit](https://github.com/otiek/HumanOrbit) — *HumanOrbit: 3D Human Reconstruction as 360° Orbit Generation* (CVPR 2026 Findings)
+- [facebookresearch/multiview_hair_capture](https://github.com/facebookresearch/multiview_hair_capture) — Nam et al. *Strand-Accurate Multi-View Hair Capture* (CVPR 2019)：2D Gabor 方向场、3D 方向三角化与 RK2 发丝追踪
+- [eth-ait/GaussianHaircut](https://github.com/eth-ait/GaussianHaircut) / [yimin-pan/hair-gs](https://github.com/yimin-pan/hair-gs) — 头发外壳与发丝对齐微纤维渲染范式（ECCV 2024 / BMVC 2024）
+- [Vanessik/NeuralHaircut](https://github.com/Vanessik/NeuralHaircut) — *Neural Haircut: Prior-Guided Strand-Based Hair Reconstruction* (ICCV 2023)
 - [nerfstudio-project/gsplat](https://github.com/nerfstudio-project/gsplat) — 高性能 CUDA 3D Gaussian Splatting 可微光栅化库
 - [GaussianAvatars](https://github.com/ShenhanQian/GaussianAvatars) — 参数化网格三角面片局部坐标系绑定与继承范式

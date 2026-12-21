@@ -175,17 +175,22 @@ void main() {
       col = mix(col, closedCol, wBlink);
     }
 
-    // Identify real 4K UV-baked scalp/hairline/side/nape hair pixels (strictly excluding central eyes/brows/face & skin!)
+    // Identify real 4K UV-baked scalp/hairline/side/nape hair pixels (strictly excluding central eyes/brows/face AND both ears!)
     float baseLum = dot(col, vec3(0.299, 0.587, 0.114));
     float skinLumGate = smoothstep(0.16, 0.36, baseLum);
     float faceFeatureBox = smoothstep(0.064, 0.044, abs(v_restPos.x))
                          * smoothstep(0.032, 0.058, v_restPos.z)
                          * smoothstep(u_eyeY + 0.048, u_eyeY + 0.026, v_restPos.y);
+    float inEarPinna = smoothstep(0.066, 0.073, abs(v_restPos.x))
+                     * smoothstep(0.000, 0.009, v_restPos.y)
+                     * smoothstep(0.073, 0.064, v_restPos.y)
+                     * smoothstep(-0.036, -0.026, v_restPos.z)
+                     * smoothstep(0.015, 0.007, v_restPos.z);
     float hairRegion = max(
       smoothstep(u_eyeY - 0.04, u_eyeY + 0.03, v_restPos.y),
       smoothstep(0.005, -0.025, v_restPos.z) * smoothstep(u_eyeY - 0.125, u_eyeY - 0.075, v_restPos.y)
     );
-    float isBakedHair = (1.0 - skinLumGate) * hairRegion * (1.0 - faceFeatureBox);
+    float isBakedHair = (1.0 - skinLumGate) * hairRegion * (1.0 - faceFeatureBox) * (1.0 - inEarPinna);
 
     // Crisp 4K texture sampling on BOTH skin micro-pores (-0.35 bias) and scalp/side hair (-0.55 bias)
     vec3 colSharp = texture(u_texMain, v_uv, mix(-0.35, -0.55, isBakedHair)).rgb;
@@ -247,9 +252,15 @@ void main() {
       float specFill = pow(NdotH2, mix(24.0, 6.0, rough)) * F * max(dot(Np, Lfill), 0.0) * 0.08 * skinLumGate;
       col += vec3(1.0, 0.96, 0.92) * specKey + vec3(0.92, 0.95, 1.0) * specFill;
 
-      // Ultra-subtle physiological grazing rim (skin only, zero pale halo on scalp hair!)
+      // Ultra-subtle physiological grazing rim + warm ear cartilage SSS translucency
       float fres = pow(1.0 - NdotV, 4.8);
-      col += vec3(0.90, 0.54, 0.42) * fres * sss * 0.020 * skinLumGate;
+      float earRimBoost = mix(1.0, 2.4, inEarPinna);
+      col += vec3(0.90, 0.52, 0.40) * fres * sss * 0.020 * earRimBoost * skinLumGate;
+      if (inEarPinna > 0.01) {
+        float backEarWrap = clamp(dot(-V, Lkey) * 0.5 + 0.5, 0.0, 1.0);
+        float earBackLit = pow(1.0 - NdotV, 2.6) * (0.35 + 0.65 * backEarWrap);
+        col += vec3(0.42, 0.16, 0.10) * earBackLit * sss * inEarPinna * 0.10;
+      }
 
       // Photorealistic dual-lobe silky sheen driven by 4K hair strand normals (no added geometry!)
       if (isBakedHair > 0.01) {
@@ -692,6 +703,11 @@ export class StudioRenderer {
 
     this.prepassDirty = true;
     this._lastPreKey = '';
+    this.fineHair = null;
+  }
+
+  setFineHair(groom) {
+    this.fineHair = groom;
   }
 
   _cacheUniforms() {
@@ -951,6 +967,21 @@ export class StudioRenderer {
     this.texTri = this._createDataTexture(
       rig.triTexWidth, rig.triTexHeight, gl.RGBA32F, gl.RGBA, gl.FLOAT, rig.triTexData
     );
+
+    // Live deformed GNM vertex positions texture (256 x ceil(V/256) RGBA32F) for scalp-anchored hair!
+    this.vertTexW = 256;
+    this.vertTexH = Math.ceil(rig.V / this.vertTexW);
+    this.vertPosTexData = new Float32Array(this.vertTexW * this.vertTexH * 4);
+    for (let i = 0; i < rig.V; i++) {
+      const i3 = i * 3, i4 = i * 4;
+      this.vertPosTexData[i4]     = rig.baseVerts[i3];
+      this.vertPosTexData[i4 + 1] = rig.baseVerts[i3 + 1];
+      this.vertPosTexData[i4 + 2] = rig.baseVerts[i3 + 2];
+      this.vertPosTexData[i4 + 3] = 1.0;
+    }
+    this.texVertPos = this._createDataTexture(
+      this.vertTexW, this.vertTexH, gl.RGBA32F, gl.RGBA, gl.FLOAT, this.vertPosTexData
+    );
   }
 
   _initPrepassFBO() {
@@ -1022,6 +1053,23 @@ export class StudioRenderer {
       gl.TEXTURE_2D, 0, 0, 0,
       rig.triTexWidth, rig.triTexHeight,
       gl.RGBA, gl.FLOAT, rig.triTexData
+    );
+
+    // Update live scalp vertex texture for zero-drift blendshape+LBS hair anchoring
+    const dv = rig.deformedVerts;
+    const vt = this.vertPosTexData;
+    const nV = rig.V;
+    for (let i = 0; i < nV; i++) {
+      const i3 = i * 3, i4 = i * 4;
+      vt[i4]     = dv[i3];
+      vt[i4 + 1] = dv[i3 + 1];
+      vt[i4 + 2] = dv[i3 + 2];
+    }
+    gl.bindTexture(gl.TEXTURE_2D, this.texVertPos);
+    gl.texSubImage2D(
+      gl.TEXTURE_2D, 0, 0, 0,
+      this.vertTexW, this.vertTexH,
+      gl.RGBA, gl.FLOAT, vt
     );
     this.prepassDirty = true;
   }
@@ -1166,12 +1214,13 @@ export class StudioRenderer {
     }
   }
 
-  render({ view, proj, camPos, mode, hybridEyes, showSplats = true }) {
+  render({ view, proj, camPos, mode, hybridEyes, showSplats = true, hairMode = null, hairLag = [0, 0, 0] }) {
     const gl = this.gl;
     const w = this.canvas.width;
     const h = this.canvas.height;
+    const activeHair = hairMode || (showSplats ? (this.fineHair ? 'fine' : '3dgs') : 'uv');
 
-    if (mode === 'portrait' && showSplats) {
+    if (mode === 'portrait' && activeHair === '3dgs') {
       this._runPrepass(view, proj, camPos, w, h, hybridEyes);
     }
 
@@ -1239,8 +1288,12 @@ export class StudioRenderer {
       this._drawProceduralEyes(view, proj, camPos);
     }
 
-    // Pass 2: Seamless Real Photographic SH-1 Hair / Hairline / Back-of-Head / Shirt Collar (Depth-Tested!)
-    if (!showSplats) {
+    // Pass 2: Fine 3D Hair Groom (layered cards + 20k micro-strands) OR Legacy SH-1 3DGS OR Pure 4K UV
+    if (activeHair === 'uv') {
+      return;
+    }
+    if (activeHair === 'fine' && this.fineHair) {
+      this.fineHair.render(view, proj, camPos, [w, h], this.rig, this.texVertPos);
       return;
     }
     gl.enable(gl.DEPTH_TEST);

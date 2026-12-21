@@ -1,6 +1,7 @@
 import { GNMRig } from './rig.js';
 import { StudioRenderer } from './renderer.js';
 import { WebcamDriver } from './webcam.js';
+import { FineHairGroom } from './hair.js';
 
 // ---------- 4x4 MATRIX HELPERS (column-major OpenGL) ----------
 function mat4Perspective(fovYRad, aspect, near, far) {
@@ -104,6 +105,8 @@ const CAMERA_PRESETS = {
   right34:  { yaw: -0.52, pitch: 0.03, dist: 0.56, targetY: 0.015 },
   profileL: { yaw: 1.42, pitch: 0.02, dist: 0.58, targetY: 0.015 },
   profileR: { yaw: -1.42, pitch: 0.02, dist: 0.58, targetY: 0.015 },
+  backL34:  { yaw: 2.35, pitch: 0.05, dist: 0.58, targetY: 0.015 },
+  backR34:  { yaw: -2.35, pitch: 0.05, dist: 0.58, targetY: 0.015 },
   back:     { yaw: Math.PI, pitch: 0.03, dist: 0.60, targetY: 0.015 },
   top:      { yaw: 0,    pitch: 0.92, dist: 0.56, targetY: 0.038 },
 };
@@ -174,8 +177,12 @@ class StudioApp {
 
     this.mode = 'portrait'; // 'portrait' | 'rig' | 'wire'
     this.hybridEyes = false; // Default to photographic UV eyeballs + wet catchlights
-    this.showSplats = true;  // Toggle 3DGS splat overlay vs pure 4K UV mesh
+    this.hairMode = 'fine';  // 'fine' (Cards + 20k Strands) | '3dgs' | 'uv'
+    this.showSplats = true;
     this.hdRetina = true;    // True native Retina 2x resolution toggle
+    this._prevHeadYaw = 0;
+    this._prevHeadPitch = 0;
+    this._hairLag = [0, 0, 0];
     this.showHandles = true;
     this.mirrorHandles = true;
     this.autoAlive = true;
@@ -236,8 +243,8 @@ class StudioApp {
     try {
       statusEl.textContent = 'Loading metadata & 4K PBR GNM v4 binary bundle...';
       const [metaRes, binRes] = await Promise.all([
-        fetch('/assets/avatar_meta.json?v=9'),
-        fetch('/assets/avatar_bundle.bin?v=9'),
+        fetch('/assets/avatar_meta.json?v=12'),
+        fetch('/assets/avatar_bundle.bin?v=12'),
       ]);
       if (!metaRes.ok || !binRes.ok) throw new Error('Could not load avatar assets.');
       const meta = await metaRes.json();
@@ -248,16 +255,27 @@ class StudioApp {
         statusEl.textContent = 'Loading 4K PBR skin, micro-pore normal, roughness, wrinkle & iris maps...';
         const entries = Object.entries(meta.textures);
         await Promise.all(entries.map(async ([k, url]) => {
-          const r = await fetch(`${url}?v=9`);
+          const r = await fetch(`${url}?v=12`);
           if (!r.ok) throw new Error(`Failed loading texture ${url}`);
           const blob = await r.blob();
           loadedTextures[k] = await createImageBitmap(blob);
         }));
       }
 
-      statusEl.textContent = `Initializing 4K PBR GNM + ${meta.numGaussians.toLocaleString()} SH-1 hair Gaussians...`;
+      statusEl.textContent = `Initializing 4K PBR GNM + Multi-View Hair Reconstruction...`;
       this.rig = new GNMRig(meta, binBuf);
       this.renderer = new StudioRenderer(this.canvas, this.rig, loadedTextures);
+
+      try {
+        this.fineHair = await FineHairGroom.load(this.renderer.gl, '14', this.renderer.anisoExt, this.renderer.maxAniso);
+        this.renderer.setFineHair(this.fineHair);
+      } catch (hairErr) {
+        console.warn('Fine 3D hair groom unavailable, falling back to 3DGS:', hairErr);
+        this.fineHair = null;
+        this.hairMode = '3dgs';
+        const lbl = document.getElementById('splat-mode-label');
+        if (lbl) lbl.textContent = '3DGS Hair';
+      }
 
       document.getElementById('avatar-name').textContent = meta.name || 'Clara';
       this._meta = meta;
@@ -494,14 +512,19 @@ class StudioApp {
       btnEye.querySelector('.dot').classList.toggle('emerald', this.hybridEyes);
     });
 
-    // 3DGS hair/collar overlay toggle vs pure 4K UV mesh
+    // Cycle hair rendering mode: Fine 3D Hair (Cards + 20k Strands) -> 3DGS Hair -> 4K UV Only
     const btnSplat = document.getElementById('btn-splat-mode');
     if (btnSplat) {
       btnSplat.addEventListener('click', () => {
-        this.showSplats = !this.showSplats;
-        document.getElementById('splat-mode-label').textContent = this.showSplats ? '3DGS Hair' : '4K UV Hair';
-        btnSplat.classList.toggle('active', this.showSplats);
-        btnSplat.querySelector('.dot').classList.toggle('emerald', this.showSplats);
+        const order = this.fineHair ? ['fine', '3dgs', 'uv'] : ['3dgs', 'uv'];
+        const nextIdx = (order.indexOf(this.hairMode) + 1) % order.length;
+        this.hairMode = order[nextIdx];
+        this.showSplats = this.hairMode !== 'uv';
+        const labelMap = { fine: 'Fine 3D Hair', '3dgs': '3DGS Hair', uv: '4K UV Hair' };
+        document.getElementById('splat-mode-label').textContent = labelMap[this.hairMode];
+        btnSplat.classList.toggle('active', this.hairMode !== 'uv');
+        btnSplat.querySelector('.dot').classList.toggle('emerald', this.hairMode === 'fine');
+        this._updateModelBadge();
         if (this.renderer) this.renderer.prepassDirty = true;
       });
     }
@@ -941,8 +964,13 @@ class StudioApp {
   _updateModelBadge() {
     if (!this._meta) return;
     const el = document.getElementById('meta-model');
-    const shortModel = (this._meta.model || 'GNM v4 · 3DGS').replace('GNM v4 · 4K PBR + SH-1 Hair', '4K PBR · SH-1');
-    el.textContent = `${shortModel} · ${(this._meta.numGaussians / 1000).toFixed(1)}k`;
+    if (this.hairMode === 'fine' && this.fineHair) {
+      const hm = this.fineHair.meta;
+      el.textContent = `MV Hair · ${(hm.numStrands / 1000).toFixed(0)}k strands`;
+    } else {
+      const shortModel = (this._meta.model || 'GNM v4 · 3DGS').replace('GNM v4 · 4K PBR + SH-1 Hair', '4K PBR · SH-1');
+      el.textContent = `${shortModel} · ${(this._meta.numGaussians / 1000).toFixed(1)}k`;
+    }
   }
 
   _frame(now) {
@@ -1016,7 +1044,12 @@ class StudioApp {
       this.sortNeedsTriUpdate = true;
     }
 
-    if (this.mode === 'portrait' && this.showSplats) {
+    // Hair is 100% locked to the live deforming scalp (zero lag or detachment)
+    this._hairLag[0] = 0;
+    this._hairLag[1] = 0;
+    this._hairLag[2] = 0;
+
+    if (this.mode === 'portrait' && this.hairMode === '3dgs') {
       this._triggerSort(false);
     }
 
@@ -1027,6 +1060,7 @@ class StudioApp {
       mode: this.mode,
       hybridEyes: this.hybridEyes,
       showSplats: this.showSplats,
+      hairMode: this.hairMode,
     });
 
     // Update projected 2D on-face handle coordinates
